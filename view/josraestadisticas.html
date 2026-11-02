@@ -1,0 +1,320 @@
+{include="header"}
+
+<style>
+   #jest .jest-filters .form-group { margin-bottom: 8px; margin-right: 12px; }
+   #jest .jest-filters label { display: block; font-size: 12px; color: #777; margin-bottom: 2px; font-weight: normal; }
+   #jest .jest-filters .input-sm.datepicker { width: 105px; display: inline-block; }
+   #jest .jest-kpi { margin-bottom: 15px; }
+   #jest .jest-kpi .panel-body { padding: 10px 14px; min-height: 108px; }
+   #jest .jest-kpi .t { font-size: 12px; color: #777; }
+   #jest .jest-kpi .v { font-size: 26px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+   #jest .jest-kpi .s { font-size: 12px; color: #777; }
+   #jest .jest-up { color: #2e7d32; }
+   #jest .jest-dn { color: #c62828; }
+   #jest .jest-chart { position: relative; height: 320px; }
+   #jest .jest-chart.tall { height: 420px; }
+   #jest .jest-scroll { max-height: 520px; overflow: auto; }
+   #jest table.jest-t th { white-space: nowrap; cursor: pointer; user-select: none; position: sticky; top: 0; background: #f5f5f5; z-index: 1; }
+   #jest table.jest-t td.n, #jest table.jest-t th.n { text-align: right; white-space: nowrap; }
+   #jest table.jest-t tbody tr.click { cursor: pointer; }
+   #jest table.jest-t tbody tr.sel td { background: #fff8e1; font-weight: 600; }
+   #jest .jest-bar { height: 6px; background: #337ab7; border-radius: 3px; min-width: 2px; }
+   #jest .jest-bar.a { background: #b0bec5; height: 4px; margin-top: 2px; }
+   #jest .jest-tools { margin-bottom: 8px; }
+   #jest .jest-tools input { max-width: 260px; display: inline-block; }
+   #jest .jest-loading { display: none; }
+   #jest.loading .jest-loading { display: inline-block; }
+   #jest .jest-note { font-size: 12px; color: #8a6d3b; }
+   #jest .jest-items li { margin-bottom: 6px; }
+   #jest .jest-big { font-size: 46px; font-weight: 700; line-height: 1; }
+   #jest .tab-content { padding-top: 15px; }
+   #jest .jest-pill-row { margin-bottom: 10px; }
+   #jest .jest-cat-box { position: absolute; top: 100%; left: 0; z-index: 1050; width: 380px; max-width: 92vw; background: #fff; border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 6px 16px rgba(0,0,0,.18); padding: 10px; }
+   #jest .jest-cat-tools { margin-bottom: 6px; }
+   #jest .jest-cat-tools .btn { margin: 0 2px 4px 0; }
+   #jest .jest-cat-tree { max-height: 360px; overflow: auto; margin-top: 6px; }
+   #jest .jest-cat-tree ul { list-style: none; margin: 0; padding-left: 18px; }
+   #jest .jest-cat-tree ul.jest-root { padding-left: 0; }
+   #jest .jest-cat-tree li { white-space: nowrap; line-height: 1.9; }
+   #jest .jest-cat-tree label { display: inline; font-weight: normal; margin: 0; cursor: pointer; font-size: 13px; color: #333; }
+   #jest .jest-cat-tree label.jest-off { color: #aaa; }
+   #jest .jest-cat-tree label.jest-extra { font-style: italic; }
+   #jest .jest-cat-tree input { margin: 0 3px 0 0; vertical-align: -2px; }
+   #jest .jest-tg { display: inline-block; width: 16px; text-align: center; color: #777; cursor: pointer; }
+   #jest .jest-cnt { color: #999; font-size: 11px; margin-left: 6px; }
+</style>
+
+<div class="container-fluid" id="jest" data-url="{$fsc->url()}" data-admin="{$fsc->is_admin}">
+   <div class="row">
+      <div class="col-sm-12">
+         <div class="page-header">
+            <h1>
+               <i class="fa fa-line-chart" aria-hidden="true"></i> Estadísticas de ventas
+               <span class="jest-loading"><i class="fa fa-circle-o-notch fa-spin"></i></span>
+               <small id="jest-sub"></small>
+            </h1>
+            <p class="help-block">Facturas de cliente no anuladas, pagadas o no. Las rectificativas cuentan como devoluciones.
+               {if="$fsc->user->admin"}<span class="pull-right">Versión {$fsc->upd_local} · <a href="{$fsc->url()}&amp;jest_checkupd=1">Buscar actualizaciones</a></span>{/if}
+            </p>
+         </div>
+      </div>
+   </div>
+
+   {if="$fsc->schema_errors"}
+   <div class="alert alert-danger">
+      <b>El informe no puede leer las facturas:</b>
+      <ul>{loop="$fsc->schema_errors"}<li>{$value}</li>{/loop}</ul>
+   </div>
+   {/if}
+
+   {if="$fsc->upd_available"}
+   <div class="alert alert-info">
+      <i class="fa fa-cloud-download"></i>
+      Hay una versión nueva de Estadísticas de ventas: <b>{$fsc->upd_remote}</b> (tienes la {$fsc->upd_local}).
+      <a href="updater.php" class="btn btn-xs btn-primary">Actualizar</a>
+      <span class="text-muted">· desde Admin &gt; Actualizador, como el resto de plugins.</span>
+   </div>
+   {/if}
+
+   <div id="jest-msg"></div>
+
+   <div class="panel panel-default jest-filters">
+      <div class="panel-body">
+         <div class="form-inline">
+            <div class="form-group">
+               <label for="jest-atajo">Comparar</label>
+               <select id="jest-atajo" class="form-control input-sm">
+                  <optgroup label="Contra el año anterior">
+                     <option value="ytd">Este año hasta hoy y el mismo tramo del año anterior</option>
+                     <option value="mtd">Este mes hasta hoy y el mismo tramo del año anterior</option>
+                     <option value="qtd">Este trimestre hasta hoy y el mismo tramo del año anterior</option>
+                     <option value="mprev">Mes anterior y el mismo mes del año anterior</option>
+                     <option value="yprev">Año anterior completo y el año previo</option>
+                  </optgroup>
+                  <optgroup label="Contra el periodo anterior">
+                     <option value="mtdp">Este mes hasta hoy y el mismo tramo del mes anterior</option>
+                     <option value="mprevp">Mes anterior y el mes de antes</option>
+                     <option value="qtdp">Este trimestre hasta hoy y el mismo tramo del trimestre anterior</option>
+                     <option value="qprevp">Trimestre anterior y el trimestre de antes</option>
+                  </optgroup>
+                  <optgroup label="Elegir">
+                     <option value="mm">Un mes contra otro mes</option>
+                     <option value="qq">Un trimestre contra otro trimestre</option>
+                     <option value="custom">Fechas a mano</option>
+                  </optgroup>
+               </select>
+            </div>
+            <div class="form-group">
+               <label>Periodo A (referencia)</label>
+               <input type="text" id="jest-a0" class="form-control input-sm datepicker" autocomplete="off">
+               <input type="text" id="jest-a1" class="form-control input-sm datepicker" autocomplete="off">
+            </div>
+            <div class="form-group">
+               <label>Periodo B (el que se analiza)</label>
+               <input type="text" id="jest-b0" class="form-control input-sm datepicker" autocomplete="off">
+               <input type="text" id="jest-b1" class="form-control input-sm datepicker" autocomplete="off">
+            </div>
+            <div class="form-group">
+               <label>&nbsp;</label>
+               <button type="button" id="jest-aplicar" class="btn btn-sm btn-primary"><i class="fa fa-refresh"></i> Calcular</button>
+            </div>
+         </div>
+         <div class="form-inline" id="jest-pick" style="display:none">
+            <div class="form-group">
+               <label id="jest-pick-t">Mes contra mes</label>
+               <span class="text-muted">A</span>
+               <select id="jest-pa" class="form-control input-sm"></select>
+               <select id="jest-pay" class="form-control input-sm"></select>
+               <span class="text-muted">&nbsp;contra&nbsp; B</span>
+               <select id="jest-pb" class="form-control input-sm"></select>
+               <select id="jest-pby" class="form-control input-sm"></select>
+            </div>
+         </div>
+         <div class="form-inline">
+            <div class="form-group">
+               <label>Medida</label>
+               <div class="btn-group btn-group-sm" id="jest-medida">
+                  <button type="button" class="btn btn-default" data-m="uds">Unidades</button>
+                  <button type="button" class="btn btn-default active" data-m="base">Base imponible (sin IVA)</button>
+                  <button type="button" class="btn btn-default" data-m="total">Total (con IVA)</button>
+               </div>
+            </div>
+            <div class="form-group">
+               <label for="jest-serie">Serie</label>
+               <select id="jest-serie" class="form-control input-sm">
+                  <option value="">Todas</option>
+                  {loop="$fsc->series"}
+                  <option value="{$value['codserie']}">{$value['codserie']} - {$value['descripcion']}</option>
+                  {/loop}
+               </select>
+            </div>
+            <div class="form-group" style="position:relative">
+               <label>Categorías</label>
+               <button type="button" id="jest-cat-btn" class="btn btn-sm btn-default"><span id="jest-cat-lbl">Todas</span> <span class="caret"></span></button>
+               <div id="jest-cat-box" class="jest-cat-box" style="display:none">
+                  <div class="jest-cat-tools">
+                     <button type="button" class="btn btn-xs btn-default" data-act="all"><i class="fa fa-check-square-o"></i> Marcar todas</button>
+                     <button type="button" class="btn btn-xs btn-default" data-act="none"><i class="fa fa-square-o"></i> Desmarcar todas</button>
+                     <button type="button" class="btn btn-xs btn-default" data-act="open"><i class="fa fa-folder-open-o"></i> Expandir</button>
+                     <button type="button" class="btn btn-xs btn-default" data-act="close"><i class="fa fa-folder-o"></i> Contraer</button>
+                  </div>
+                  <input type="search" id="jest-cat-q" class="form-control input-sm" placeholder="Buscar categoría" autocomplete="off">
+                  <div id="jest-cat-tree" class="jest-cat-tree"></div>
+                  <p class="help-block" style="margin:6px 0 0">Marcar una categoría marca también sus hijas. Solo salen las categorías con ventas en A o B. El importe es el de B.</p>
+               </div>
+            </div>
+            <div class="form-group">
+               <label for="jest-marca">Marca</label>
+               <select id="jest-marca" class="form-control input-sm"></select>
+            </div>
+            <div class="form-group">
+               <label for="jest-prod">Producto</label>
+               <select id="jest-prod" class="form-control input-sm" style="max-width:260px"></select>
+            </div>
+            <div class="form-group">
+               <label>&nbsp;</label>
+               <button type="button" id="jest-reset" class="btn btn-sm btn-default">Quitar filtros</button>
+            </div>
+         </div>
+         <div class="jest-note" id="jest-filtro-nota"></div>
+      </div>
+   </div>
+
+   <ul class="nav nav-tabs" role="tablist" id="jest-tabs">
+      <li class="active"><a href="#jest-comp" data-toggle="tab"><i class="fa fa-balance-scale"></i> Comparativa</a></li>
+      <li><a href="#jest-prods" data-toggle="tab"><i class="fa fa-cubes"></i> Productos</a></li>
+      <li><a href="#jest-clis" data-toggle="tab"><i class="fa fa-users"></i> Clientes</a></li>
+      <li><a href="#jest-resumen" data-toggle="tab"><i class="fa fa-file-text-o"></i> Resumen</a></li>
+      <li><a href="#jest-catalogo" data-toggle="tab"><i class="fa fa-book"></i> Catálogo
+         {if="$fsc->uncatalogued"}<span class="badge">{$fsc->uncatalogued}</span>{/if}</a></li>
+   </ul>
+
+   <div class="tab-content">
+      <div class="tab-pane active" id="jest-comp">
+         <p class="lead" id="jest-take"></p>
+         <div class="row" id="jest-kpis"></div>
+         <div class="row">
+            <div class="col-md-7">
+               <div class="panel panel-default">
+                  <div class="panel-heading"><b id="jest-mes-t">Evolución mensual</b> <small class="text-muted">· productos, mes a mes de cada periodo</small></div>
+                  <div class="panel-body"><div class="jest-chart"><canvas id="jest-c-mes"></canvas></div></div>
+               </div>
+            </div>
+            <div class="col-md-5">
+               <div class="panel panel-default">
+                  <div class="panel-heading"><b>Por categoría</b> <small class="text-muted">· pulsa una barra para filtrar</small></div>
+                  <div class="panel-body"><div class="jest-chart"><canvas id="jest-c-cat"></canvas></div></div>
+               </div>
+            </div>
+         </div>
+         <div class="panel panel-default">
+            <div class="panel-heading"><b>Ingresos, descuentos y devoluciones</b> <small class="text-muted">· importes, nunca unidades</small></div>
+            <div class="panel-body jest-scroll"><table class="table table-condensed table-hover jest-t" id="jest-t-desglose"><thead></thead><tbody></tbody></table></div>
+         </div>
+      </div>
+
+      <div class="tab-pane" id="jest-prods">
+         <ul class="nav nav-pills jest-pill-row" id="jest-pp">
+            <li class="active"><a href="#" data-v="cat">Categorías</a></li>
+            <li><a href="#" data-v="prod">Productos</a></li>
+            <li><a href="#" data-v="marca">Marcas</a></li>
+            <li><a href="#" data-v="ref">Referencias</a></li>
+            <li><a href="#" data-v="sin">Sin catalogar</a></li>
+            <li><a href="#" data-v="otros">Otros ingresos y descuentos</a></li>
+         </ul>
+         <p class="help-block" id="jest-pp-help"></p>
+         <div class="jest-tools">
+            <input type="search" class="form-control input-sm" id="jest-pq" placeholder="Buscar">
+            <button type="button" class="btn btn-sm btn-default" id="jest-pcsv"><i class="fa fa-download"></i> CSV</button>
+            <span class="text-muted" id="jest-pcount"></span>
+         </div>
+         <div class="jest-scroll"><table class="table table-condensed table-hover jest-t" id="jest-t-prod"><thead></thead><tbody></tbody></table></div>
+      </div>
+
+      <div class="tab-pane" id="jest-clis">
+         <ul class="nav nav-pills jest-pill-row" id="jest-cp">
+            <li class="active"><a href="#" data-v="top">Clientes</a></li>
+            <li><a href="#" data-v="nuevos">Nuevos en B</a></li>
+            <li><a href="#" data-v="perdidos">Sin compras en B</a></li>
+            <li><a href="#" data-v="prov">Provincias</a></li>
+         </ul>
+         <p class="help-block" id="jest-cp-help"></p>
+         <div class="jest-tools">
+            <input type="search" class="form-control input-sm" id="jest-cq" placeholder="Buscar">
+            <button type="button" class="btn btn-sm btn-default" id="jest-ccsv"><i class="fa fa-download"></i> CSV</button>
+            <span class="text-muted" id="jest-ccount"></span>
+         </div>
+         <div class="jest-scroll"><table class="table table-condensed table-hover jest-t" id="jest-t-cli"><thead></thead><tbody></tbody></table></div>
+      </div>
+
+      <div class="tab-pane" id="jest-resumen"></div>
+
+      <div class="tab-pane" id="jest-catalogo">
+         <div class="row">
+            <div class="col-md-6">
+               <div class="panel panel-default">
+                  <div class="panel-heading"><b>Catálogo de PrestaShop</b></div>
+                  <div class="panel-body">
+                     <p>Sirve para agrupar las ventas por <b>categoría</b>, <b>producto</b> y <b>marca</b>. Se cruza por la referencia de la línea de factura con la referencia de la combinación o del producto en PrestaShop.</p>
+                     <ul>
+                        <li>Referencias guardadas: <b>{$fsc->catalog_count}</b></li>
+                        <li>Referencias vendidas que no están en el catálogo: <b>{$fsc->uncatalogued}</b> (las ves en Productos &gt; Sin catalogar)</li>
+                        {if="$fsc->last_sync_txt"}<li>Última actualización: {$fsc->last_sync_txt}</li>{/if}
+                     </ul>
+                     {if="$fsc->last_error"}<div class="alert alert-warning">Último error al actualizar: {$fsc->last_error}</div>{/if}
+                     {if="$fsc->user->admin"}
+                     <button type="button" class="btn btn-sm btn-default" id="jest-probar"><i class="fa fa-plug"></i> Probar conexión</button>
+                     <button type="button" class="btn btn-sm btn-primary" id="jest-sync"><i class="fa fa-cloud-download"></i> Actualizar catálogo ahora</button>
+                     <div id="jest-sync-res" style="margin-top:12px"></div>
+                     {else}
+                     <p class="text-muted">Solo un administrador puede cambiar la conexión o actualizar el catálogo.</p>
+                     {/if}
+                  </div>
+               </div>
+            </div>
+            <div class="col-md-6">
+               {if="$fsc->user->admin"}
+               <form method="post" action="{$fsc->url()}#catalogo">
+                  <input type="hidden" name="jest_guardar" value="1">
+                  <div class="panel panel-default">
+                     <div class="panel-heading"><b>Conexión y ajustes</b></div>
+                     <div class="panel-body">
+                        <div class="form-group">
+                           <label for="jest_ps_url">URL de la tienda</label>
+                           <input type="text" class="form-control" id="jest_ps_url" name="jest_ps_url" value="{$fsc->ps_url}" placeholder="https://www.pitbikegp.com">
+                        </div>
+                        <div class="form-group">
+                           <label for="jest_ps_key">Clave del webservice</label>
+                           <input type="password" class="form-control" id="jest_ps_key" name="jest_ps_key" value="" autocomplete="new-password" placeholder="{if="$fsc->key_mask"}Guardada: {$fsc->key_mask} (déjalo vacío para no cambiarla){else}Pega aquí la clave{/if}">
+                           <p class="help-block">En PrestaShop &gt; Parámetros avanzados &gt; Webservice. Basta con permiso GET en products, combinations, categories y manufacturers.</p>
+                        </div>
+                        <div class="form-group">
+                           <label for="jest_ps_lang">ID del idioma (opcional)</label>
+                           <input type="number" min="1" class="form-control" id="jest_ps_lang" name="jest_ps_lang" value="{$fsc->ps_lang}" style="max-width:120px">
+                           <p class="help-block">Vacío: el idioma por defecto de la tienda.</p>
+                        </div>
+                        <div class="form-group">
+                           <label for="jest_otros_refs">Referencias que son otros ingresos</label>
+                           <textarea class="form-control" rows="3" id="jest_otros_refs" name="jest_otros_refs" placeholder="PORTES&#10;ECOTASA">{$fsc->otros_refs}</textarea>
+                           <p class="help-block">Una por línea. Las líneas sin referencia ya cuentan como otros ingresos (o como descuento si van en negativo). Pon aquí las que sí llevan referencia pero no son productos, como portes o ecotasa.</p>
+                        </div>
+                        <div class="checkbox">
+                           <label><input type="checkbox" name="jest_auto_sync" value="1" {if="$fsc->auto_sync"}checked{/if}> Actualizar el catálogo cada día con el cron de FacturaScripts</label>
+                        </div>
+                     </div>
+                     <div class="panel-footer text-right">
+                        <button type="submit" class="btn btn-sm btn-primary"><i class="fa fa-save"></i> Guardar</button>
+                     </div>
+                  </div>
+               </form>
+               {/if}
+            </div>
+         </div>
+      </div>
+   </div>
+</div>
+
+<script type="text/javascript" src="{#FS_PATH#}view/js/chart.bundle.min.js"></script>
+<script type="text/javascript" src="{$fsc->get_js_location('josraestadisticas.js')}&amp;v=5"></script>
+
+{include="footer"}

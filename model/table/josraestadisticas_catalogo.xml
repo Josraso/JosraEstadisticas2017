@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Document   : josraestadisticas_catalogo.xml
+    Description:
+        Catálogo de PrestaShop (referencia de producto o combinación con su
+        producto, categoría y marca) para agrupar las ventas.
+-->
+<tabla>
+    <columna>
+        <nombre>referencia</nombre>
+        <tipo>character varying(100)</tipo>
+        <nulo>NO</nulo>
+    </columna>
+    <columna>
+        <nombre>id_product</nombre>
+        <tipo>integer</tipo>
+    </columna>
+    <columna>
+        <nombre>id_combination</nombre>
+        <tipo>integer</tipo>
+    </columna>
+    <columna>
+        <nombre>id_category</nombre>
+        <tipo>integer</tipo>
+    </columna>
+    <columna>
+        <nombre>producto</nombre>
+        <tipo>character varying(255)</tipo>
+    </columna>
+    <columna>
+        <nombre>categoria</nombre>
+        <tipo>character varying(255)</tipo>
+    </columna>
+    <columna>
+        <nombre>marca</nombre>
+        <tipo>character varying(128)</tipo>
+    </columna>
+    <columna>
+        <nombre>actualizado</nombre>
+        <tipo>character varying(20)</tipo>
+    </columna>
+    <restriccion>
+        <nombre>josraestadisticas_catalogo_pkey</nombre>
+        <consulta>PRIMARY KEY (referencia)</consulta>
+    </restriccion>
+</tabla>

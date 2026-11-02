@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Document   : josraestadisticas_categorias.xml
+    Description:
+        Árbol de categorías de PrestaShop (id, padre, nombre) para filtrar las ventas.
+-->
+<tabla>
+    <columna>
+        <nombre>id_category</nombre>
+        <tipo>integer</tipo>
+        <nulo>NO</nulo>
+    </columna>
+    <columna>
+        <nombre>id_parent</nombre>
+        <tipo>integer</tipo>
+    </columna>
+    <columna>
+        <nombre>nombre</nombre>
+        <tipo>character varying(255)</tipo>
+    </columna>
+    <columna>
+        <nombre>activo</nombre>
+        <tipo>integer</tipo>
+    </columna>
+    <columna>
+        <nombre>nivel</nombre>
+        <tipo>integer</tipo>
+    </columna>
+    <columna>
+        <nombre>actualizado</nombre>
+        <tipo>character varying(20)</tipo>
+    </columna>
+    <restriccion>
+        <nombre>josraestadisticas_categorias_pkey</nombre>
+        <consulta>PRIMARY KEY (id_category)</consulta>
+    </restriccion>
+</tabla>
