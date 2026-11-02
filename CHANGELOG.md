@@ -1,5 +1,8 @@
 # Cambios
 
+## 7
+- Versión de prueba del sistema de actualizaciones (mismo código que la 6).
+
 ## 6
 - Aviso de versión nueva y actualización desde GitHub.
 - Árbol de categorías de PrestaShop con marcar y desmarcar todas.
