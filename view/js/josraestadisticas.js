@@ -29,7 +29,7 @@
     var fEur0 = new Intl.NumberFormat('es-ES', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
 
     var S = {
-        medida: 'base', serie: '', cats: null, marca: '', prod: '',
+        medida: 'base', series: null, cats: null, marca: '', prod: '',
         pv: 'cat', cv: 'top', pq: '', cq: '',
         psort: {k: 'b', d: -1}, csort: {k: 'b', d: -1}
     };
@@ -326,7 +326,7 @@
     /* ---------------- filtros ---------------- */
 
     function isProdKind(r) { return r.kind === 'prod' || r.kind === 'devp'; }
-    function passSerie(r) { return !S.serie || r.serie === S.serie; }
+    function passSerie(r) { return !S.series || S.series[r.serie] === true; }
     function passProd(r, skip) {
         if (skip === 'all') { return true; }
         return (skip === 'cat' || !S.cats || S.cats[r.catId] === true)
@@ -368,6 +368,7 @@
     function renderFilters() {
         var all = prodRows('A', 'all').concat(prodRows('B', 'all'));
         renderCatTree();
+        renderSeries();
         S.marca = fillSelect('#jest-marca', uniq(all.filter(catOk), function (r) { return r.marca; }), S.marca, 'Todas');
         S.prod = fillSelect('#jest-prod', uniq(all.filter(function (r) {
             return catOk(r) && (!S.marca || r.marca === S.marca);
@@ -377,6 +378,61 @@
             : '');
     }
 
+
+
+    /* ---------------- selección de series ---------------- */
+
+    function allSeries() {
+        return $('#jest-ser-list input.jest-sk').map(function () { return this.value; }).get();
+    }
+
+    function renderSeries() {
+        var all = allSeries();
+        $('#jest-ser-list input.jest-sk').each(function () {
+            this.checked = !S.series || S.series[this.value] === true;
+        });
+        var sel = S.series ? Object.keys(S.series) : all;
+        var lbl;
+        if (!S.series || sel.length === all.length) {
+            lbl = 'Todas';
+        } else if (sel.length === 0) {
+            lbl = 'Ninguna';
+        } else if (sel.length <= 3) {
+            lbl = sel.join(', ');
+        } else {
+            lbl = sel.length + ' de ' + all.length;
+        }
+        $('#jest-ser-lbl').text(lbl);
+    }
+
+    function setSeries(list) {
+        var all = allSeries();
+        if (list.length === all.length) {
+            S.series = null;
+        } else {
+            S.series = {};
+            list.forEach(function (c) { S.series[c] = true; });
+        }
+        render();
+    }
+
+    function seriesEvents() {
+        var box = $('#jest-ser-box');
+        $('#jest-ser-btn').on('click', function (e) {
+            e.stopPropagation();
+            box.toggle();
+        });
+        $(document).on('mousedown', function (e) {
+            if (box.is(':visible') && !$(e.target).closest('#jest-ser-box, #jest-ser-btn').length) { box.hide(); }
+        });
+        box.on('change', 'input.jest-sk', function () {
+            setSeries($('#jest-ser-list input.jest-sk:checked').map(function () { return this.value; }).get());
+        });
+        box.on('click', 'button[data-sact]', function () {
+            setSeries($(this).data('sact') === 'all' ? allSeries() : []);
+        });
+        renderSeries();
+    }
 
     /* ---------------- árbol de categorías ---------------- */
 
@@ -1155,13 +1211,12 @@
             S.medida = $(this).data('m');
             render();
         });
-        $('#jest-serie').on('change', function () { S.serie = this.value; render(); });
+        seriesEvents();
         catTreeEvents();
         $('#jest-marca').on('change', function () { S.marca = this.value; S.prod = ''; render(); });
         $('#jest-prod').on('change', function () { S.prod = this.value; render(); });
         $('#jest-reset').on('click', function () {
-            S.serie = ''; S.cats = null; S.marca = ''; S.prod = '';
-            $('#jest-serie').val('');
+            S.series = null; S.cats = null; S.marca = ''; S.prod = '';
             render();
         });
 

@@ -1,5 +1,8 @@
 # Cambios
 
+## 8
+- Filtro de series con selección múltiple (marcar y desmarcar todas), en lugar de una sola serie.
+
 ## 7
 - Versión de prueba del sistema de actualizaciones (mismo código que la 6).
 
